@@ -1,4 +1,4 @@
-# C3 — Cisco Compliance Checker
+# C3 — Config Compliance Checker
 
 C3 evaluates Cisco IOS device configurations against a YAML-defined policy file and outputs a JSON compliance report with a numeric score and a list of violations.
 

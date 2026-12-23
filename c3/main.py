@@ -68,7 +68,7 @@ def main():
 
     parser = argparse.ArgumentParser(
         prog="c3",
-        description="Cisco Compliance Checker",
+        description="Config Compliance Checker",
     )
     parser.add_argument(
         "--dir",

@@ -28,7 +28,7 @@ python3 -m c3.main <config.cfg> <policy.yml>
 
 ## Architecture
 
-C3 (Cisco Compliance Checker) evaluates Cisco IOS device configurations against a YAML-defined policy file and outputs a JSON compliance report with a score (0–100) and a list of violations.
+C3 (Config Compliance Checker) evaluates Cisco IOS device configurations against a YAML-defined policy file and outputs a JSON compliance report with a score (0–100) and a list of violations.
 
 ### Data flow
 
