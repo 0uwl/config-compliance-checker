@@ -1,0 +1,55 @@
+[
+  {
+    "device": "telnet",
+    "file": "testdata/configs/telnet.cfg",
+    "platform": "ios",
+    "score": 0,
+    "status": "critical",
+    "violations": [
+      {
+        "rule": "aaa-model",
+        "policy": "global",
+        "severity": "warning",
+        "message": "An AAA model must be defined",
+        "example": "aaa new-model\n!\n!\naaa group server radius management\n server-private \u003cRADIUS IP\u003e key \u003cRADIUS KEY\u003e\n!\n!\naaa authentication login default group management\naaa authentication enable default none\naaa authorization exec default group management local if-authenticated\n!\n!\naaa session-id common",
+        "scope": "hostname MISSING_AAA",
+        "line": 1
+      },
+      {
+        "rule": "unused_vlan",
+        "policy": "global",
+        "severity": "warning",
+        "message": "A VLAN for unused interfaces must be defined",
+        "example": "vlan 4000\n name UNUSED\n state suspend",
+        "scope": "hostname MISSING_AAA",
+        "line": 1
+      },
+      {
+        "rule": "exec-timeout",
+        "policy": "vty",
+        "severity": "warning",
+        "message": "VTYs should have a timout defined for 9 minutes and 59 seconds",
+        "example": "line vty 0 15\n  exec timout 9 59",
+        "scope": "line vty 0 15",
+        "line": 5
+      },
+      {
+        "rule": "no-telnet",
+        "policy": "vty",
+        "severity": "critical",
+        "message": "Telnet must not be used. Use SSH instead",
+        "example": "line vty 0 15\n transport input ssh",
+        "scope": "line vty 0 15",
+        "line": 6
+      }
+    ]
+  },
+  {
+    "device": "clean",
+    "file": "testdata/configs/clean.cfg",
+    "platform": "ios",
+    "score": 100,
+    "status": "ok",
+    "violations": []
+  }
+]

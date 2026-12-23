@@ -4,68 +4,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Must be run inside the local .venv/ virtual environment
-
-Install dependencies:
 ```
-pip install -r requirements.txt
-```
-
-Run all tests:
-```
-python3 -m pytest
-```
-
-Run a single test file:
-```
-python3 -m pytest tests/test_evaluator.py
-```
-
-Run the compliance checker:
-```
-python3 -m c3.main <config.cfg> <policy.yml>
+go test ./...                       # all tests
+go test ./cmd/c3 -run TestJunos     # one test
+go test ./cmd/c3 -update            # rewrite testdata/golden after an intended report change
+go build -o c3 ./cmd/c3
+./c3 -policy policy.yml configs/
 ```
 
 ## Architecture
 
-C3 (Config Compliance Checker) evaluates Cisco IOS device configurations against a YAML-defined policy file and outputs a JSON compliance report with a score (0–100) and a list of violations.
+C3 checks Cisco IOS and Junos configs against a YAML policy and writes CI reports. Everything is in `cmd/c3` (package main):
 
-### Data flow
+- `config.go`: platform detection and parsing. IOS lines keep their indent depth; Junos brace configs are flattened to `set` lines. `Config.Blocks(scope)` turns a scope regex into the blocks (interfaces, vty lines, the whole config for global) that rules run against.
+- `policy.go`: loads the policy YAML (includes, overrides, ordered by walking yaml.Node), compiles every regex at load time, and evaluates rules (`conditions` filter blocks, `match` checks them; required/forbidden decide which outcome is a violation).
+- `main.go`: CLI flags, file collection, scoring, exit codes.
+- `report.go`: JSON, SARIF, GitLab Code Quality and Markdown writers.
 
-1. **`c3/main.py`** — entry point. Parses a `.cfg` file via `ciscoconfparse2.CiscoConfParse`, loads policy rules, calls `evaluate_rule` for each, tallies a score and `ok`/`warning`/`critical` status.
-2. **`c3/loader.py`** — reads the policy YAML and normalises it into a flat list of `Rule` dataclass instances. The YAML hierarchy is `policies → {required|forbidden} → policy_name → rules[]`.
-3. **`c3/scopes.py`** — maps a scope name (`global`, `interfaces`, `vty`, or an arbitrary regex) to the matching `IOSCfgLine` objects from the parsed config.
-4. **`c3/evaluator.py`** — for each `IOSCfgLine` in scope: (a) runs `conditions` to decide whether this object is subject to the rule, then (b) runs `match` patterns against child lines to determine compliance. Returns `Violation` instances.
-5. **`c3/conditions.py`** — implements `all`/`any` logic for `conditions` blocks using `re_search_children` on `IOSCfgLine`.
-6. **`c3/types.py`** — shared dataclasses (`Rule`, `Violation`, `ComplianceResult`) and `TypedDict` schemas for YAML structures.
+Patterns match line text with leading whitespace removed. Scope aliases (`interfaces`, `vty`) are resolved per platform in `scopeAliases`.
 
-### Policy YAML structure
-
-```yaml
-policies:
-  required:          # or `forbidden`
-    <policy_name>:
-      scope: global | interfaces | vty | <regex>
-      rules:
-        - <rule_name>:
-          severity: info | warning | critical
-          conditions:          # filter which scope objects are evaluated
-            all: [{pattern, not_pattern}]
-            any: [{pattern, not_pattern}]
-          match:               # check child lines for compliance
-            all: [{pattern}]
-            any: [{pattern}]
-          message: <string>
-          example: |
-            <example config>
-```
-
-- **`conditions`** — filters which objects within the scope are subject to the rule (e.g., only interfaces with "Client" in the description). All `pattern` entries use `re_search_children`.
-- **`match`** — the compliance check itself. For `required` rules a missing pattern is a violation; for `forbidden` rules a present pattern is a violation.
-- Use single-quoted regex strings in YAML to preserve backslash escapes (e.g., `'^shutdown$'`). Leading whitespace for child-line scopes (`interfaces`, `vty`) is added automatically by the loader — do not add it manually.
-
-### Test fixtures
-
-- `tests/fixtures/configs/` — Cisco IOS `.cfg` snippets used as test inputs.
-- `tests/fixtures/policies/test_policy.yml` — policy file used across all tests.
-- `tests/conftest.py` — pytest fixtures: `compliant_config`, `telnet_config`, `policies`.
+The IOS fixtures in `testdata/configs` were checked against the original Python C3. `TestIOSFixturesMatchPythonC3` locks in those results.
