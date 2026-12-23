@@ -1,0 +1,46 @@
+policies:
+  required:
+    junos-global:
+      platform: junos
+      scope: global
+      rules:
+        ntp:
+          severity: warning
+          match:
+            all:
+              - pattern: '^set system ntp server '
+          message: An NTP server must be configured
+    junos-interfaces:
+      platform: junos
+      scope: interfaces
+      rules:
+        client-bpdu:
+          severity: warning
+          conditions:
+            all:
+              - pattern: '^description .*Client'
+          match:
+            all:
+              - pattern: '^unit 0 family ethernet-switching vlan members '
+              - pattern: '^bpdu-guard$'
+          message: Client ports need BPDU guard
+  forbidden:
+    junos-services:
+      platform: junos
+      scope: global
+      rules:
+        no-telnet:
+          severity: critical
+          match:
+            all:
+              - pattern: '^set system services telnet$'
+          message: Telnet must be disabled
+    ios-only:
+      platform: ios
+      scope: global
+      rules:
+        never-on-junos:
+          severity: critical
+          match:
+            all:
+              - pattern: '.'

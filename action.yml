@@ -1,0 +1,44 @@
+name: C3 config compliance
+description: Check Cisco IOS and Juniper Junos configs against a YAML policy
+inputs:
+  policy:
+    description: Policy YAML file
+    required: true
+  paths:
+    description: Config files or directories to check (space separated)
+    default: .
+  sarif:
+    description: Where to write the SARIF report (upload it with github/codeql-action/upload-sarif)
+    default: c3.sarif
+  fail-on:
+    description: 'Fail the step on: warning, critical or never'
+    default: warning
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: ${{ github.action_path }}/go.mod
+        cache-dependency-path: ${{ github.action_path }}/go.sum
+    - name: Build c3
+      shell: bash
+      run: cd "$GITHUB_ACTION_PATH" && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/c3" ./cmd/c3
+    - name: Run c3
+      shell: bash
+      env:
+        POLICY: ${{ inputs.policy }}
+        PATHS: ${{ inputs.paths }}
+        SARIF: ${{ inputs.sarif }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        set +e
+        # PATHS is split on spaces on purpose so several paths can be given.
+        "$RUNNER_TEMP/c3" -policy "$POLICY" -json c3.json -sarif "$SARIF" -markdown "$GITHUB_STEP_SUMMARY" $PATHS
+        code=$?
+        set -e
+        case "$FAIL_ON:$code" in
+          *:3|*:64) exit "$code" ;;          # errors always fail
+          never:*) exit 0 ;;
+          critical:1) exit 0 ;;
+          *) exit "$code" ;;
+        esac

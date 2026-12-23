@@ -1,0 +1,31 @@
+# Copy to .github/workflows/c3.yml in the repo that stores your configs.
+#
+# Violations show up as annotations on the pull request's changed lines,
+# in the repo's Security → Code scanning tab, and as a summary table on
+# the workflow run page.
+
+name: c3
+on:
+  pull_request:
+  push:
+    branches: [main] # scans of the default branch close fixed alerts in Code scanning
+
+jobs:
+  compliance:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # needed to upload the SARIF report
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: 0uwl/config-compliance-checker@main # switch to @v1 once that tag exists
+        with:
+          policy: policy.yml
+          paths: configs/
+          fail-on: warning # warning, critical or never
+
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always() # upload even when the check above failed
+        with:
+          sarif_file: c3.sarif

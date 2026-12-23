@@ -1,0 +1,26 @@
+# Include from a GitLab project:
+#
+#   include:
+#     - remote: https://raw.githubusercontent.com/0uwl/config-compliance-checker/main/examples/gitlab-c3.yml
+#   variables:
+#     C3_POLICY: policy.yml
+#     C3_PATHS: configs/
+#
+# Violations show up in the merge request widget and diff (Code Quality).
+
+c3:
+  stage: test
+  image: golang:1.27-alpine
+  variables:
+    C3_VERSION: latest
+    C3_POLICY: policy.yml
+    C3_PATHS: .
+    C3_ARGS: ""
+  script:
+    - go install github.com/0uwl/config-compliance-checker/cmd/c3@${C3_VERSION}
+    - c3 -policy "$C3_POLICY" -json c3.json -codequality gl-code-quality-report.json -markdown c3.md $C3_ARGS $C3_PATHS
+  artifacts:
+    when: always
+    paths: [c3.json, c3.md]
+    reports:
+      codequality: gl-code-quality-report.json
